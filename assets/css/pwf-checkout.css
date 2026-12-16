@@ -1,0 +1,342 @@
+/**
+ * Pro WP Farms — governorate / city rows (checkout + My Account addresses).
+ *
+ * Scoped to rows the plugin manages (.pwf-address-row). Uses logical properties
+ * so the same rules are correct in RTL and LTR:
+ * - "first" row (governorate) sits at the inline start (right in Arabic),
+ *   "last" row (city) at the inline end — matching WooCommerce's own RTL styles
+ *   even when a theme floats form-row-first/last with physical left/right.
+ * - The selectWoo arrow sits at the inline end and the selected text keeps
+ *   room for it, so the arrow never overlaps the text.
+ * The extra p.form-row / .select2-container qualifiers give just enough
+ * specificity over theme/module styles (Divi checkout modules, WooCommerce
+ * block-theme styles) without !important. Mobile rules that stack rows with
+ * !important (Divi) still win, so small screens keep one field per row.
+ *
+ * Tweak from a theme or Divi via the custom properties on .pwf-address-row.
+ */
+
+.pwf-address-row {
+	--pwf-select-arrow-inset: 12px;
+	--pwf-select-arrow-size: 16px;
+	--pwf-select-text-gap: 8px;
+}
+
+/* Governorate first (inline start), city second (inline end). */
+:is(.woocommerce-billing-fields__field-wrapper, .woocommerce-shipping-fields__field-wrapper, .woocommerce-address-fields__field-wrapper) p.form-row.pwf-address-row.form-row-first {
+	float: inline-start;
+	clear: inline-start;
+}
+
+:is(.woocommerce-billing-fields__field-wrapper, .woocommerce-shipping-fields__field-wrapper, .woocommerce-address-fields__field-wrapper) p.form-row.pwf-address-row.form-row-last {
+	float: inline-end;
+	clear: inline-end;
+}
+
+/* selectWoo: arrow at the inline end, text clear of it. */
+.form-row.pwf-address-row .select2-container.select2-container--default .select2-selection--single .select2-selection__arrow {
+	inset-inline-start: auto;
+	inset-inline-end: var(--pwf-select-arrow-inset);
+	width: var(--pwf-select-arrow-size);
+}
+
+.form-row.pwf-address-row .select2-container.select2-container--default .select2-selection--single .select2-selection__rendered {
+	padding-inline-end: calc(var(--pwf-select-arrow-inset) + var(--pwf-select-arrow-size) + var(--pwf-select-text-gap));
+}
+
+/*
+ * Phone / email keep dir="ltr" (digits and addresses type left-to-right) but,
+ * on an RTL page, line up with the other fields' right edge — value and
+ * placeholder alike. Only targets the inputs this plugin marks dir="ltr".
+ */
+.pwf-checkout-city-note {
+	display: block;
+	margin-block-start: 0.5rem;
+	padding: 0.5rem 0.75rem;
+	color: var(--pwf-ink, inherit);
+	background: var(--pwf-surface, transparent);
+	border: 1px solid var(--pwf-border-strong, currentColor);
+}
+
+/*
+ * Merged governorate + city select (one standard WooCommerce select).
+ * The row keeps the .pwf-address-row class, so the selectWoo arrow rules above
+ * apply exactly as they do on the governorate select it replaces.
+ */
+.form-row.pwf-unified-location select.state_select {
+	width: 100%;
+}
+
+/*
+ * The merged field must read like every other checkout input: same height, border,
+ * radius, font and RTL alignment.
+ *
+ * WooCommerce renders a plain select through selectWoo, and select2 draws its own box
+ * (.select2-selection--single) around the hidden native select. The theme already
+ * styles that box like input.input-text (padding, radius, border, font), but Woo's
+ * own rule puts an extra .5em padding and a "normal" line-height on the text inside
+ * it, which makes the field taller than its neighbours. These rules remove that
+ * extra padding so the box ends up exactly as tall as the other fields, and they
+ * style the dropdown, which the theme leaves at the select2 defaults.
+ *
+ * Colours come from the theme's own tokens (Divi global colours / PWF tokens) with a
+ * fallback, so the field follows a theme change and never hard-codes a colour.
+ *
+ * The tokens sit on the body because select2 renders the dropdown outside the field
+ * row (WooCommerce drops the popup in the body): the popup then inherits the same
+ * colours as the field. This file is only loaded on the checkout and the address
+ * forms.
+ */
+body {
+	--pwf-field-height: 53px;
+	--pwf-field-padding-x: 16px;
+	--pwf-field-radius: 10px;
+	--pwf-field-font: var(--gvid-hkhosnuket, var(--et_global_body_font, inherit));
+	--pwf-field-font-size: 16px;
+	--pwf-field-line-height: 27.2px;
+	--pwf-field-ink: var(--gcid-5ymk3z8au9, var(--gcid-heading-color, var(--pwf-ink, #14231e)));
+	--pwf-field-ink-soft: var(--gcid-body-color, var(--pwf-text, #4a4a4a));
+	--pwf-field-bg: var(--gcid-uq577i5i66, var(--pwf-surface, #fff));
+	--pwf-field-border: color-mix(in srgb, var(--pwf-field-ink) 20%, transparent);
+	--pwf-field-accent: var(--gcid-primary-color, var(--pwf-accent, #08231a));
+	--pwf-field-shadow: 0 10px 28px color-mix(in srgb, var(--pwf-field-ink) 12%, transparent);
+}
+
+/* The widget box: same metrics as the other inputs. */
+.form-row.pwf-unified-location .select2-container.select2-container--default {
+	width: 100%;
+	height: auto;
+	font-family: var(--pwf-field-font);
+	font-size: var(--pwf-field-font-size);
+}
+
+.form-row.pwf-unified-location .select2-container.select2-container--default .select2-selection--single {
+	box-sizing: border-box;
+	min-height: var(--pwf-field-height);
+	border-color: var(--pwf-field-border);
+	border-radius: var(--pwf-field-radius);
+	background-color: var(--pwf-field-bg);
+	color: var(--pwf-field-ink);
+	font-family: var(--pwf-field-font);
+	font-size: var(--pwf-field-font-size);
+}
+
+/* The text of the selected value: no extra padding, RTL aligned, never under the arrow. */
+.form-row.pwf-unified-location .select2-container.select2-container--default .select2-selection__rendered {
+	margin: 0;
+	padding-block: 0;
+	padding-inline-start: 0;
+	padding-inline-end: calc(var(--pwf-select-arrow-inset) + var(--pwf-select-arrow-size) + var(--pwf-select-text-gap));
+	color: inherit;
+	font-family: inherit;
+	font-size: inherit;
+	line-height: var(--pwf-field-line-height);
+	text-align: start;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* Placeholder: the muted tone of the other fields, still above 4.5:1 on the field. */
+.form-row.pwf-unified-location .select2-container.select2-container--default .select2-selection__placeholder {
+	color: var(--pwf-field-ink-soft);
+}
+
+/* The arrow is an SVG that strokes with the current colour: keep it on the field ink. */
+.form-row.pwf-unified-location .select2-container.select2-container--default .select2-selection__arrow b {
+	color: inherit;
+}
+
+/* Open / keyboard focus: the border picks up the accent colour. */
+.form-row.pwf-unified-location .select2-container.select2-container--default.select2-container--open .select2-selection--single,
+.form-row.pwf-unified-location .select2-container.select2-container--default .select2-selection--single:focus-visible {
+	border-color: var(--pwf-field-accent);
+}
+
+.form-row.pwf-unified-location .select2-container.select2-container--default .select2-selection--single:focus-visible {
+	outline: 2px solid var(--pwf-field-accent);
+	outline-offset: 2px;
+}
+
+/*
+ * The dropdown: same surface, border and radius as the field. select2 renders it in
+ * the body, so these rules are not scoped to the field row; the only select2
+ * dropdowns on the checkout and the address forms are the address fields, and they
+ * now share one look.
+ */
+.select2-container.select2-container--default .select2-dropdown {
+	border-width: 1px;
+	border-style: solid;
+	border-color: var(--pwf-field-border);
+	border-radius: var(--pwf-field-radius);
+	background-color: var(--pwf-field-bg);
+	color: var(--pwf-field-ink);
+	box-shadow: var(--pwf-field-shadow);
+	overflow: hidden;
+	margin-top: 4px;
+}
+
+/* select2 flattens the corners of the open dropdown: keep the field radius. */
+.select2-container.select2-container--default.select2-container--open .select2-dropdown {
+	border-radius: var(--pwf-field-radius);
+}
+
+.select2-container.select2-container--default .select2-results__options {
+	max-height: 260px;
+}
+
+.select2-container.select2-container--default .select2-results__option {
+	display: block;
+	padding: 10px var(--pwf-field-padding-x);
+	color: var(--pwf-field-ink);
+	font-family: var(--pwf-field-font);
+	font-size: var(--pwf-field-font-size);
+	line-height: var(--pwf-field-line-height);
+	text-align: start;
+}
+
+/* Hover and keyboard highlight. */
+.select2-container.select2-container--default .select2-results__option:hover,
+.select2-container.select2-container--default .select2-results__option--highlighted,
+.select2-container.select2-container--default .select2-results__option--highlighted[aria-selected],
+.select2-container.select2-container--default .select2-results__option--highlighted[data-selected] {
+	background-color: color-mix(in srgb, var(--pwf-field-accent) 8%, var(--pwf-field-bg));
+	color: var(--pwf-field-ink);
+}
+
+/* The chosen option stays marked inside the open dropdown. */
+.select2-container.select2-container--default .select2-results__option--selected,
+.select2-container.select2-container--default .select2-results__option[aria-selected="true"],
+.select2-container.select2-container--default .select2-results__option[data-selected="true"] {
+	background-color: color-mix(in srgb, var(--pwf-field-accent) 14%, var(--pwf-field-bg));
+	color: var(--pwf-field-ink);
+	font-weight: 600;
+}
+
+/*
+ * Multi-line address field. The theme already styles textarea.input-text like the
+ * other inputs (same font, border, padding and background), so only the height and
+ * the resize handle are set here.
+ */
+.form-row.pwf-address-textarea textarea.input-text {
+	min-height: 7em;
+	resize: vertical;
+}
+
+html[dir="rtl"] :is(.woocommerce-billing-fields__field-wrapper, .woocommerce-address-fields__field-wrapper) :is(input#billing_phone, input#billing_email)[dir="ltr"] {
+	text-align: right;
+}
+
+.pwf-phone-hint {
+	display: block;
+	margin-block-start: 0.35rem;
+	color: var(--pwf-field-ink, inherit);
+	font-size: 0.875rem;
+	line-height: 1.4;
+}
+
+.pwf-phone-hint[hidden] {
+	display: none;
+}
+
+body.woocommerce-checkout.pwf-hide-floats .pwf-contact-bar,
+body.woocommerce-checkout.pwf-hide-floats .et_pb_scroll_top,
+body.woocommerce-checkout.pwf-hide-floats .joinchat,
+body.woocommerce-checkout.pwf-hide-floats .wa__btn_popup,
+body.woocommerce-checkout.pwf-hide-floats #fkcart-floating-toggler,
+body.woocommerce-checkout.pwf-hide-floats .fkcart-floating-icon,
+body.woocommerce-checkout.pwf-hide-floats .fkcart-toggler {
+	display: none !important;
+}
+
+body.woocommerce-checkout.pwf-place-pad #place_order,
+body.woocommerce-checkout.pwf-place-pad .woocommerce-checkout-payment {
+	margin-block-end: calc(var(--pwf-contact-offset, 0px) + 24px);
+	padding-block-end: 8px;
+}
+
+body.woocommerce-checkout.pwf-place-pad #place_order,
+body.woocommerce-checkout #place_order {
+	min-height: 44px;
+}
+
+
+/*
+ * Checkout field stack (#customer_details).
+ *
+ * Divi prints the billing and shipping fields in a div.checkout, not inside
+ * form.checkout, so WooCommerce's ".woocommerce form .form-row input.input-text
+ * { width: 100% }" never matches them. Text inputs then stay at their default
+ * size, the address textarea stays at WooCommerce's cols="5", and the selectWoo
+ * governorate (this file already sets width: 100%) becomes a wide empty box
+ * beside the labels. These rules do not depend on the Divi preset stylesheet:
+ * every visible control is the full width of the row, the label sits above it,
+ * and nothing overlaps. Logical alignment keeps the same stack in RTL and LTR.
+ * Tokens are the ones declared on body above.
+ */
+#customer_details .form-row {
+	float: none;
+	clear: both;
+	width: 100%;
+	max-width: 100%;
+	margin-block: 0 12px;
+	margin-inline: 0;
+	padding: 0;
+}
+
+#customer_details .form-row > label {
+	display: block;
+	float: none;
+	width: auto;
+	max-width: 100%;
+	margin-block: 0 6px;
+	margin-inline: 0;
+	line-height: 1.4;
+	text-align: start;
+}
+
+#customer_details .form-row .woocommerce-input-wrapper {
+	display: block;
+	width: 100%;
+	max-width: 100%;
+}
+
+#customer_details .form-row input.input-text,
+#customer_details .form-row textarea.input-text,
+#customer_details .form-row select:not(.select2-hidden-accessible) {
+	display: block;
+	width: 100%;
+	max-width: 100%;
+	box-sizing: border-box;
+	min-height: var(--pwf-field-height);
+	margin: 0;
+	padding-block: 12px;
+	padding-inline: var(--pwf-field-padding-x);
+	border-width: 1px;
+	border-style: solid;
+	border-color: var(--pwf-field-border);
+	border-radius: var(--pwf-field-radius);
+	background-color: var(--pwf-field-bg);
+	color: var(--pwf-field-ink);
+	font-family: var(--pwf-field-font);
+	font-size: var(--pwf-field-font-size);
+	line-height: 1.4;
+}
+
+#customer_details .form-row textarea.input-text {
+	min-height: 7em;
+	height: auto;
+	resize: vertical;
+}
+
+#customer_details .form-row .select2-container {
+	display: block;
+	width: 100%;
+	max-width: 100%;
+}
+
+#customer_details .form-row .select2-container .select2-selection--single {
+	box-sizing: border-box;
+	height: var(--pwf-field-height);
+	min-height: var(--pwf-field-height);
+}
